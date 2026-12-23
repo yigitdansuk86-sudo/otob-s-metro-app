@@ -1,4 +1,4 @@
-﻿/**
+/**
  * Backend API adres yapılandırması.
  *
  * Cloudflare Quick Tunnel her yeniden başlatıldığında yeni bir
@@ -6,7 +6,7 @@
  * Adresi değiştirmek için yalnızca aşağıdaki DEFAULT_BACKEND_URL satırını
  * güncellemeniz (veya start-backend-tunnel.bat / -UpdateMobileConfig kullanmanız) yeterlidir.
  */
-const DEFAULT_BACKEND_URL = 'https://cottage-linda-subscribers-locate.trycloudflare.com';
+const DEFAULT_BACKEND_URL = 'https://naples-screenshots-mortgage-telecharger.trycloudflare.com';
 
 const rawBaseUrl =
   process.env.EXPO_PUBLIC_API_URL?.trim() || DEFAULT_BACKEND_URL;

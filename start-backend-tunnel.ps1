@@ -66,29 +66,36 @@ function Update-ActiveUrlAndPush {
         }
 
         Write-Host "[GIT] Yeni Cloudflare adresi GitHub'a gonderiliyor..." -ForegroundColor Cyan
-        & git add -- "docs/active_url.json" 2>&1 | Out-Null
-        if ($LASTEXITCODE -ne 0) {
-            Write-Host "[UYARI] git add basarisiz oldu (backend calismaya devam ediyor)." -ForegroundColor Yellow
-            return
-        }
-
-        & git diff --cached --quiet -- "docs/active_url.json"
-        if ($LASTEXITCODE -ne 0) {
-            $commitMsg = "chore: update active tunnel URL ($($istanbulNow.ToString('yyyy-MM-dd HH:mm')))"
-            $commitOut = & git commit --only "docs/active_url.json" -m $commitMsg 2>&1
+        $prevEap = $ErrorActionPreference
+        $ErrorActionPreference = "Continue"
+        try {
+            & git add -- "docs/active_url.json" 2>&1 | Out-Null
             if ($LASTEXITCODE -ne 0) {
-                Write-Host "[UYARI] git commit basarisiz oldu: $commitOut" -ForegroundColor Yellow
-                Write-Host "        Backend ve Cloudflare tuneli calismaya devam ediyor." -ForegroundColor DarkYellow
+                Write-Host "[UYARI] git add basarisiz oldu (backend calismaya devam ediyor)." -ForegroundColor Yellow
+                return
+            }
+
+            & git diff --cached --quiet -- "docs/active_url.json"
+            if ($LASTEXITCODE -ne 0) {
+                $commitMsg = "chore: update active tunnel URL ($($istanbulNow.ToString('yyyy-MM-dd HH:mm')))"
+                $commitOut = (& git commit --only "docs/active_url.json" -m $commitMsg 2>&1 | Out-String).Trim()
+                if ($LASTEXITCODE -ne 0) {
+                    Write-Host "[UYARI] git commit basarisiz oldu: $commitOut" -ForegroundColor Yellow
+                    Write-Host "        Backend ve Cloudflare tuneli calismaya devam ediyor." -ForegroundColor DarkYellow
+                    return
+                }
+            }
+
+            $pushOut = (& git push origin HEAD 2>&1 | Out-String).Trim()
+            if ($LASTEXITCODE -ne 0) {
+                Write-Host "[UYARI] GitHub push basarisiz oldu (internet/yetki hatasi olabilir):" -ForegroundColor Yellow
+                Write-Host "        $pushOut" -ForegroundColor DarkYellow
+                Write-Host "        Backend ve Cloudflare tuneli durdurulmadan calismaya devam ediyor." -ForegroundColor DarkYellow
                 return
             }
         }
-
-        $pushOut = & git push origin HEAD 2>&1
-        if ($LASTEXITCODE -ne 0) {
-            Write-Host "[UYARI] GitHub push basarisiz oldu (internet/yetki hatasi olabilir):" -ForegroundColor Yellow
-            Write-Host "        $pushOut" -ForegroundColor DarkYellow
-            Write-Host "        Backend ve Cloudflare tuneli durdurulmadan calismaya devam ediyor." -ForegroundColor DarkYellow
-            return
+        finally {
+            $ErrorActionPreference = $prevEap
         }
 
         Write-Host "[OK] GitHub guncellendi! Sabit adres yeni tunele yonlendiriyor." -ForegroundColor Green
