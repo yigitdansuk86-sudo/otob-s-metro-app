@@ -27,13 +27,12 @@ export function buildLeafletMapHtml(): string {
     }
 
     .leaflet-control-attribution {
-      font-size: 10px !important;
+      font-size: 9px !important;
       background: rgba(255, 255, 255, 0.78) !important;
       padding: 2px 6px !important;
       border-top-left-radius: 6px;
     }
 
-    /* Kullanıcının anlık GPS konumu: mavi nokta + nabız halkası */
     .user-location-wrapper {
       position: relative;
       width: 24px;
@@ -69,50 +68,80 @@ export function buildLeafletMapHtml(): string {
     }
 
     @keyframes userPulse {
-      0% {
-        transform: scale(0.8);
-        opacity: 0.9;
-      }
-      70% {
-        transform: scale(2.1);
-        opacity: 0;
-      }
-      100% {
-        transform: scale(2.1);
-        opacity: 0;
-      }
+      0% { transform: scale(0.8); opacity: 0.9; }
+      70% { transform: scale(2.1); opacity: 0; }
+      100% { transform: scale(2.1); opacity: 0; }
     }
 
-    /* Bir sonraki aşamada kullanılacak otobüs işaretçisi stili */
     .bus-marker-badge {
-      display: flex;
+      display: inline-flex;
       align-items: center;
       justify-content: center;
-      min-width: 30px;
-      height: 30px;
-      padding: 0 6px;
-      border-radius: 15px;
-      background: #dc2626;
+      min-width: 34px;
+      height: 23px;
+      padding: 0 7px;
+      border-radius: 12px;
       color: #ffffff;
       font-size: 11px;
-      font-weight: 700;
+      font-weight: 800;
       border: 2px solid #ffffff;
-      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.35);
+      box-shadow: 0 2px 7px rgba(15, 23, 42, 0.36);
       white-space: nowrap;
       box-sizing: border-box;
     }
 
-    .bus-popup-title {
-      font-weight: 700;
+    .stop-pin {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .stop-d-badge {
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      background: #0f172a;
+      color: #fbbf24;
+      border: 2.5px solid #ffffff;
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.38);
+      display: flex;
+      align-items: center;
+      justify-content: center;
       font-size: 13px;
+      font-weight: 900;
+    }
+
+    .stop-mini-name {
+      margin-top: 2px;
+      background: rgba(255, 255, 255, 0.94);
       color: #0f172a;
-      margin-bottom: 4px;
+      font-size: 10px;
+      font-weight: 800;
+      padding: 2px 6px;
+      border-radius: 6px;
+      border: 1px solid rgba(15, 23, 42, 0.16);
+      white-space: nowrap;
+    }
+
+    .bus-popup-head {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+
+    .bus-popup-pill {
+      color: #ffffff;
+      font-size: 12.5px;
+      font-weight: 800;
+      padding: 2px 8px;
+      border-radius: 8px;
     }
 
     .bus-popup-meta {
       font-size: 12px;
-      color: #475569;
-      line-height: 1.4;
+      color: #334155;
+      line-height: 1.5;
     }
   </style>
 </head>
@@ -130,9 +159,7 @@ export function buildLeafletMapHtml(): string {
           if (window.ReactNativeWebView && typeof window.ReactNativeWebView.postMessage === 'function') {
             window.ReactNativeWebView.postMessage(JSON.stringify(message));
           }
-        } catch (err) {
-          // Sessizce yut: webview ortamı dışında hata oluşmasın
-        }
+        } catch (err) {}
       }
 
       if (typeof L === 'undefined') {
@@ -150,38 +177,38 @@ export function buildLeafletMapHtml(): string {
         attributionControl: true
       });
 
-      // Ücretsiz CartoDB Voyager katmanı; erişim sorunu olursa OpenStreetMap'e otomatik geçer
-      var voyagerLayer = L.tileLayer(
-        'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png',
-        {
-          subdomains: 'abcd',
-          maxZoom: 19,
-          attribution: '&copy; OpenStreetMap &copy; CARTO'
-        }
-      );
-
-      var osmFallbackLayer = L.tileLayer(
+      var osmLayer = L.tileLayer(
         'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
         {
           maxZoom: 19,
-          attribution: '&copy; OpenStreetMap'
+          attribution: '&copy; OpenStreetMap katkıcıları'
+        }
+      );
+
+      var esriLayer = L.tileLayer(
+        'https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}',
+        {
+          maxZoom: 19,
+          attribution: 'Tiles &copy; Esri'
         }
       );
 
       var tileErrorCount = 0;
-      var usingFallback = false;
-      voyagerLayer.on('tileerror', function () {
+      var usingEsri = false;
+      osmLayer.on('tileerror', function () {
         tileErrorCount += 1;
-        if (!usingFallback && tileErrorCount >= 4) {
-          usingFallback = true;
-          map.removeLayer(voyagerLayer);
-          osmFallbackLayer.addTo(map);
+        if (!usingEsri && tileErrorCount >= 4) {
+          usingEsri = true;
+          map.removeLayer(osmLayer);
+          esriLayer.addTo(map);
         }
       });
-      voyagerLayer.addTo(map);
+      osmLayer.addTo(map);
+      var topBusZIndex = 800;
 
       var userMarker = null;
       var userAccuracyCircle = null;
+      var stopLayerGroup = L.layerGroup().addTo(map);
       var busLayerGroup = L.layerGroup().addTo(map);
       var busMarkersById = {};
 
@@ -210,7 +237,6 @@ export function buildLeafletMapHtml(): string {
           return;
         }
         var latLng = [payload.lat, payload.lng];
-
         if (!userMarker) {
           userMarker = L.marker(latLng, {
             icon: userIcon,
@@ -237,9 +263,6 @@ export function buildLeafletMapHtml(): string {
             userAccuracyCircle.setLatLng(latLng);
             userAccuracyCircle.setRadius(accuracy);
           }
-        } else if (userAccuracyCircle) {
-          map.removeLayer(userAccuracyCircle);
-          userAccuracyCircle = null;
         }
       }
 
@@ -250,30 +273,33 @@ export function buildLeafletMapHtml(): string {
         var targetZoom = typeof payload.zoom === 'number' ? payload.zoom : map.getZoom();
         var animate = payload.animate !== false;
         if (animate) {
-          map.flyTo([payload.lat, payload.lng], targetZoom, {
-            duration: 0.75
-          });
+          map.flyTo([payload.lat, payload.lng], targetZoom, { duration: 0.7 });
         } else {
           map.setView([payload.lat, payload.lng], targetZoom);
         }
       }
 
       function createBusIcon(bus) {
-        var label = escapeHtml(bus.hatKodu || bus.kapiNo || 'İETT');
+        var label = escapeHtml(bus.hatKodu || 'İETT');
+        var color = escapeHtml(bus.renk || '#dc2626');
         return L.divIcon({
           className: '',
-          html: '<div class="bus-marker-badge">' + label + '</div>',
-          iconSize: [38, 30],
-          iconAnchor: [19, 15]
+          html: '<div class="bus-marker-badge" style="background:' + color + '">' + label + '</div>',
+          iconSize: [44, 28],
+          iconAnchor: [22, 14]
         });
       }
 
       function createBusPopupHtml(bus) {
+        var color = escapeHtml(bus.renk || '#dc2626');
         return (
-          '<div class="bus-popup-title">' + escapeHtml(bus.kapiNo) + '</div>' +
+          '<div class="bus-popup-head">' +
+            '<span class="bus-popup-pill" style="background:' + color + '">' + escapeHtml(bus.hatKodu) + '</span>' +
+            '<strong>Kapı ' + escapeHtml(bus.kapiNo || '-') + '</strong>' +
+          '</div>' +
           '<div class="bus-popup-meta">' +
-            'Yön: ' + escapeHtml(bus.yon || '-') + '<br/>' +
-            'Son konum: ' + escapeHtml(bus.sonKonumZamani || '-') +
+            '<strong>Yön:</strong> ' + escapeHtml(bus.yon || '-') + '<br/>' +
+            '<strong>Güncelleme:</strong> ' + escapeHtml(bus.guncellemeMetni || 'Canlı') +
           '</div>'
         );
       }
@@ -287,7 +313,7 @@ export function buildLeafletMapHtml(): string {
           if (!bus || typeof bus.enlem !== 'number' || typeof bus.boylam !== 'number') {
             return;
           }
-          var id = String(bus.kapiNo || (bus.enlem + ',' + bus.boylam));
+          var id = String((bus.hatKodu || '') + ':' + (bus.kapiNo || (bus.enlem + ',' + bus.boylam)));
           activeIds[id] = true;
           var latLng = [bus.enlem, bus.boylam];
           boundsPoints.push(latLng);
@@ -298,13 +324,15 @@ export function buildLeafletMapHtml(): string {
           } else {
             var marker = L.marker(latLng, {
               icon: createBusIcon(bus),
-              zIndexOffset: 500
+              zIndexOffset: 700
             });
             marker.bindPopup(createBusPopupHtml(bus));
             marker.on('click', function () {
+              topBusZIndex += 10;
+              marker.setZIndexOffset(topBusZIndex);
               postToNative({
                 type: 'BUS_MARKER_PRESS',
-                payload: { kapiNo: id }
+                payload: { kapiNo: bus.kapiNo || id }
               });
             });
             marker.addTo(busLayerGroup);
@@ -320,7 +348,50 @@ export function buildLeafletMapHtml(): string {
         });
 
         if (payload && payload.fitBounds && boundsPoints.length > 0) {
-          map.fitBounds(boundsPoints, { padding: [56, 56], maxZoom: 15 });
+          map.fitBounds(boundsPoints, { padding: [70, 70], maxZoom: 14 });
+        }
+      }
+
+      function setStopMarkers(payload) {
+        stopLayerGroup.clearLayers();
+        var stops = (payload && Array.isArray(payload.stops)) ? payload.stops : [];
+        var boundsPoints = [];
+
+        var seenHubs = {};
+        stops.forEach(function (st) {
+          if (!st || typeof st.enlem !== 'number' || typeof st.boylam !== 'number') {
+            return;
+          }
+          if (seenHubs[st.hubId]) {
+            return;
+          }
+          seenHubs[st.hubId] = true;
+          var latLng = [st.enlem, st.boylam];
+          boundsPoints.push(latLng);
+
+          var icon = L.divIcon({
+            className: '',
+            html:
+              '<div class="stop-pin">' +
+                '<div class="stop-d-badge">D</div>' +
+                '<div class="stop-mini-name">' + escapeHtml(st.kisaAd) + '</div>' +
+              '</div>',
+            iconSize: [96, 44],
+            iconAnchor: [48, 13]
+          });
+
+          var marker = L.marker(latLng, { icon: icon, zIndexOffset: 450 });
+          marker.on('click', function () {
+            postToNative({
+              type: 'STOP_MARKER_PRESS',
+              payload: { hubId: st.hubId, durakKodu: st.durakKodu }
+            });
+          });
+          marker.addTo(stopLayerGroup);
+        });
+
+        if (payload && payload.fitBounds && boundsPoints.length > 0) {
+          map.fitBounds(boundsPoints, { padding: [90, 90], maxZoom: 13 });
         }
       }
 
@@ -332,16 +403,11 @@ export function buildLeafletMapHtml(): string {
       function handleMessage(raw) {
         var msg = raw;
         if (typeof raw === 'string') {
-          try {
-            msg = JSON.parse(raw);
-          } catch (e) {
-            return;
-          }
+          try { msg = JSON.parse(raw); } catch (e) { return; }
         }
         if (!msg || typeof msg.type !== 'string') {
           return;
         }
-
         switch (msg.type) {
           case 'SET_USER_LOCATION':
             setUserLocation(msg.payload);
@@ -352,6 +418,9 @@ export function buildLeafletMapHtml(): string {
           case 'SET_BUS_MARKERS':
             setBusMarkers(msg.payload);
             break;
+          case 'SET_STOP_MARKERS':
+            setStopMarkers(msg.payload);
+            break;
           case 'CLEAR_BUS_MARKERS':
             clearBusMarkers();
             break;
@@ -360,38 +429,17 @@ export function buildLeafletMapHtml(): string {
         }
       }
 
-      // Hem injectJavaScript köprüsü hem postMessage olay dinleyicileri desteklenir
-      window.__TRANSIT_BRIDGE__ = {
-        dispatch: handleMessage
-      };
-
-      document.addEventListener('message', function (event) {
-        handleMessage(event.data);
-      });
-      window.addEventListener('message', function (event) {
-        handleMessage(event.data);
-      });
+      window.__TRANSIT_BRIDGE__ = { dispatch: handleMessage };
+      document.addEventListener('message', function (event) { handleMessage(event.data); });
+      window.addEventListener('message', function (event) { handleMessage(event.data); });
 
       map.on('moveend', function () {
-        var center = map.getCenter();
-        postToNative({
-          type: 'MAP_MOVED',
-          payload: {
-            lat: center.lat,
-            lng: center.lng,
-            zoom: map.getZoom()
-          }
-        });
+        var c = map.getCenter();
+        postToNative({ type: 'MAP_MOVED', payload: { lat: c.lat, lng: c.lng, zoom: map.getZoom() } });
       });
 
       map.on('click', function (e) {
-        postToNative({
-          type: 'MAP_CLICK',
-          payload: {
-            lat: e.latlng.lat,
-            lng: e.latlng.lng
-          }
-        });
+        postToNative({ type: 'MAP_CLICK', payload: { lat: e.latlng.lat, lng: e.latlng.lng } });
       });
 
       postToNative({ type: 'MAP_READY' });

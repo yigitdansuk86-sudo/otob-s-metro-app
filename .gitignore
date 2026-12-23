@@ -1,5 +1,6 @@
 # Python / Backend
 backend/venv/
+backend/data/
 venv/
 .venv/
 env/
@@ -39,3 +40,7 @@ yarn-error.*
 .DS_Store
 Thumbs.db
 *.log
+
+# Local CLI tools (e.g., cloudflared.exe)
+tools/
+*.exe

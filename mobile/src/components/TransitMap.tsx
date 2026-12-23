@@ -11,6 +11,7 @@ import { WebView, WebViewMessageEvent } from 'react-native-webview';
 import {
   BusMarker,
   NativeToWebMessage,
+  StopPinMarker,
   UserLocation,
   WebToNativeMessage,
 } from '../types/map';
@@ -21,6 +22,7 @@ export interface TransitMapHandle {
   setUserLocation: (location: UserLocation) => void;
   centerOn: (lat: number, lng: number, zoom?: number, animate?: boolean) => void;
   setBusMarkers: (buses: BusMarker[], fitBounds?: boolean) => void;
+  setStopMarkers: (stops: StopPinMarker[], fitBounds?: boolean) => void;
   clearBusMarkers: () => void;
 }
 
@@ -28,12 +30,13 @@ interface TransitMapProps {
   onMapReady?: () => void;
   onMapMessage?: (message: WebToNativeMessage) => void;
   onBusMarkerPress?: (kapiNo: string) => void;
+  onStopMarkerPress?: (hubId: string, durakKodu: string) => void;
   onMapError?: (errorMessage: string) => void;
 }
 
 export const TransitMap = forwardRef<TransitMapHandle, TransitMapProps>(
   function TransitMap(
-    { onMapReady, onMapMessage, onBusMarkerPress, onMapError },
+    { onMapReady, onMapMessage, onBusMarkerPress, onStopMarkerPress, onMapError },
     ref
   ) {
     const webViewRef = useRef<WebView<{}>>(null);
@@ -44,7 +47,6 @@ export const TransitMap = forwardRef<TransitMapHandle, TransitMapProps>(
 
     const dispatchToWebView = useCallback((message: NativeToWebMessage) => {
       const serialized = JSON.stringify(message);
-      // injectJavaScript köprüsü Android ve iOS WebView'larda tutarlı çalışır
       const script = `
         (function() {
           if (window.__TRANSIT_BRIDGE__ && typeof window.__TRANSIT_BRIDGE__.dispatch === 'function') {
@@ -88,6 +90,12 @@ export const TransitMap = forwardRef<TransitMapHandle, TransitMapProps>(
             payload: { buses, fitBounds },
           });
         },
+        setStopMarkers: (stops: StopPinMarker[], fitBounds = false) => {
+          sendMessage({
+            type: 'SET_STOP_MARKERS',
+            payload: { stops, fitBounds },
+          });
+        },
         clearBusMarkers: () => {
           sendMessage({ type: 'CLEAR_BUS_MARKERS' });
         },
@@ -114,13 +122,22 @@ export const TransitMap = forwardRef<TransitMapHandle, TransitMapProps>(
           onMapReady?.();
         } else if (parsed.type === 'BUS_MARKER_PRESS') {
           onBusMarkerPress?.(parsed.payload.kapiNo);
+        } else if (parsed.type === 'STOP_MARKER_PRESS') {
+          onStopMarkerPress?.(parsed.payload.hubId, parsed.payload.durakKodu);
         } else if (parsed.type === 'MAP_ERROR') {
           onMapError?.(parsed.payload.message);
         }
 
         onMapMessage?.(parsed);
       },
-      [dispatchToWebView, onBusMarkerPress, onMapError, onMapMessage, onMapReady]
+      [
+        dispatchToWebView,
+        onBusMarkerPress,
+        onMapError,
+        onMapMessage,
+        onMapReady,
+        onStopMarkerPress,
+      ]
     );
 
     return (

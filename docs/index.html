@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta
+    name="viewport"
+    content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"
+  />
+  <meta name="theme-color" content="#0f172a" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Otobüsüm Nerede" />
+  <meta http-equiv="Cache-Control" content="no-store, no-cache, must-revalidate, max-age=0" />
+  <meta http-equiv="Pragma" content="no-cache" />
+  <meta http-equiv="Expires" content="0" />
+  <title>Otobüsüm Nerede — Bağlanıyor</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --border: rgba(148, 163, 184, 0.18);
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --primary: #3b82f6;
+      --primary-hover: #2563eb;
+      --danger: #f59e0b;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      min-height: 100dvh;
+      background: radial-gradient(circle at top, #1e293b 0%, #0f172a 70%);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    .card {
+      width: 100%;
+      max-width: 390px;
+      background: rgba(30, 41, 59, 0.92);
+      border: 1px solid var(--border);
+      border-radius: 24px;
+      padding: 28px 24px;
+      text-align: center;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.35);
+      backdrop-filter: blur(10px);
+    }
+
+    .icon-circle {
+      width: 64px;
+      height: 64px;
+      border-radius: 20px;
+      background: rgba(59, 130, 246, 0.16);
+      color: #60a5fa;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 18px;
+    }
+
+    .icon-circle.offline {
+      background: rgba(245, 158, 11, 0.16);
+      color: var(--danger);
+    }
+
+    .icon-circle svg {
+      width: 32px;
+      height: 32px;
+    }
+
+    .spinner {
+      width: 30px;
+      height: 30px;
+      border: 3px solid rgba(96, 165, 250, 0.25);
+      border-top-color: #60a5fa;
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    h1 {
+      margin: 0 0 8px 0;
+      font-size: 20px;
+      font-weight: 800;
+      letter-spacing: -0.01em;
+    }
+
+    .subtitle {
+      margin: 0;
+      font-size: 14px;
+      line-height: 1.5;
+      color: var(--muted);
+    }
+
+    .meta-box {
+      margin-top: 18px;
+      padding: 12px 14px;
+      border-radius: 14px;
+      background: rgba(15, 23, 42, 0.65);
+      border: 1px solid var(--border);
+      font-size: 13px;
+      color: #cbd5e1;
+      display: none;
+    }
+
+    .meta-box.visible {
+      display: block;
+    }
+
+    .meta-label {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+
+    .meta-value {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .actions {
+      margin-top: 22px;
+      display: none;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .actions.visible {
+      display: flex;
+    }
+
+    .btn-primary {
+      width: 100%;
+      border: none;
+      border-radius: 14px;
+      background: var(--primary);
+      color: #ffffff;
+      font-size: 15px;
+      font-weight: 800;
+      padding: 14px 18px;
+      cursor: pointer;
+      transition: transform 0.12s ease, background 0.15s ease;
+    }
+
+    .btn-primary:active {
+      transform: scale(0.97);
+      background: var(--primary-hover);
+    }
+
+    .btn-secondary {
+      display: inline-block;
+      color: var(--muted);
+      font-size: 12.5px;
+      font-weight: 600;
+      text-decoration: underline;
+      padding: 4px;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+  </style>
+</head>
+<body>
+  <main class="card">
+    <div id="iconBox" class="icon-circle">
+      <div id="spinner" class="spinner"></div>
+      <svg id="offlineIcon" class="hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+        <path d="M18.36 6.64A9 9 0 0 1 20.77 15" />
+        <path d="M6.16 6.16a9 9 0 1 0 12.68 12.68" />
+        <line x1="2" y1="2" x2="22" y2="22" />
+      </svg>
+    </div>
+
+    <h1 id="title">Haritaya bağlanılıyor...</h1>
+    <p id="subtitle" class="subtitle">Güncel sunucu adresi kontrol ediliyor.</p>
+
+    <div id="metaBox" class="meta-box">
+      <div class="meta-label">Son Aktif Olma</div>
+      <div id="lastSeenText" class="meta-value">-</div>
+    </div>
+
+    <div id="actions" class="actions">
+      <button id="retryBtn" class="btn-primary" type="button">Tekrar Dene</button>
+      <a id="directLink" class="btn-secondary hidden" href="#">Yine de son adresi aç</a>
+    </div>
+  </main>
+
+  <script>
+    (function () {
+      "use strict";
+
+      const GITHUB_OWNER = "yigitdansuk86-sudo";
+      const GITHUB_REPO = "otob-s-metro-app";
+      const GITHUB_BRANCH = "main";
+      const GITHUB_API_URL =
+        "https://api.github.com/repos/" +
+        GITHUB_OWNER +
+        "/" +
+        GITHUB_REPO +
+        "/contents/docs/active_url.json?ref=" +
+        GITHUB_BRANCH;
+      const HEALTH_TIMEOUT_MS = 6000;
+
+      const iconBox = document.getElementById("iconBox");
+      const spinner = document.getElementById("spinner");
+      const offlineIcon = document.getElementById("offlineIcon");
+      const titleEl = document.getElementById("title");
+      const subtitleEl = document.getElementById("subtitle");
+      const metaBox = document.getElementById("metaBox");
+      const lastSeenText = document.getElementById("lastSeenText");
+      const actionsEl = document.getElementById("actions");
+      const retryBtn = document.getElementById("retryBtn");
+      const directLink = document.getElementById("directLink");
+
+      function setLoadingState(message) {
+        iconBox.classList.remove("offline");
+        spinner.classList.remove("hidden");
+        offlineIcon.classList.add("hidden");
+        titleEl.textContent = "Haritaya bağlanılıyor...";
+        subtitleEl.textContent = message || "Güncel sunucu adresi kontrol ediliyor.";
+        metaBox.classList.remove("visible");
+        actionsEl.classList.remove("visible");
+      }
+
+      function setOfflineState(reason, updatedAt, lastUrl) {
+        iconBox.classList.add("offline");
+        spinner.classList.add("hidden");
+        offlineIcon.classList.remove("hidden");
+        titleEl.textContent = "Sunucu şu an çevrimdışı";
+        subtitleEl.textContent =
+          reason ||
+          "Bilgisayar veya Cloudflare tüneli kapalı görünüyor. Sunucu açıldığında bu sayfadan otomatik bağlanabilirsiniz.";
+
+        if (updatedAt) {
+          lastSeenText.textContent = updatedAt;
+          metaBox.classList.add("visible");
+        } else {
+          metaBox.classList.remove("visible");
+        }
+
+        if (lastUrl && /^https:\/\//i.test(lastUrl)) {
+          directLink.href = lastUrl;
+          directLink.classList.remove("hidden");
+        } else {
+          directLink.classList.add("hidden");
+        }
+
+        actionsEl.classList.add("visible");
+      }
+
+      function decodeBase64Utf8(base64Str) {
+        const clean = String(base64Str || "").replace(/\s+/g, "");
+        const binary = atob(clean);
+        const bytes = new Uint8Array(binary.length);
+        for (let i = 0; i < binary.length; i++) {
+          bytes[i] = binary.charCodeAt(i);
+        }
+        return new TextDecoder("utf-8").decode(bytes);
+      }
+
+      async function fetchActiveConfig() {
+        const bust = Date.now();
+
+        // 1. Öncelik: GitHub Contents API (Pages CDN önbelleğine takılmadan anlık dosya içeriği)
+        try {
+          const apiResp = await fetch(GITHUB_API_URL + "&_t=" + bust, {
+            cache: "no-store",
+          });
+          if (apiResp.ok) {
+            const meta = await apiResp.json();
+            if (meta && meta.content) {
+              const decoded = decodeBase64Utf8(meta.content);
+              const parsed = JSON.parse(decoded);
+              if (parsed && parsed.url) {
+                return parsed;
+              }
+            }
+          }
+        } catch (_) {
+          // API limiti veya ağ hatasında yerel yedeğe geç
+        }
+
+        // 2. Yedek: Önbelleksiz zaman damgalı yerel active_url.json
+        const localResp = await fetch("./active_url.json?_t=" + bust, {
+          cache: "no-store",
+        });
+        if (!localResp.ok) {
+          throw new Error("Aktif adres dosyası okunamadı.");
+        }
+        return await localResp.json();
+      }
+
+      async function checkHealth(baseUrl) {
+        const controller = new AbortController();
+        const timer = setTimeout(function () {
+          controller.abort();
+        }, HEALTH_TIMEOUT_MS);
+
+        try {
+          const cleanUrl = baseUrl.replace(/\/+$/, "");
+          const resp = await fetch(cleanUrl + "/health?_t=" + Date.now(), {
+            method: "GET",
+            mode: "cors",
+            cache: "no-store",
+            signal: controller.signal,
+          });
+          return resp.ok;
+        } catch (_) {
+          return false;
+        } finally {
+          clearTimeout(timer);
+        }
+      }
+
+      async function connectAndRedirect() {
+        setLoadingState("Güncel sunucu adresi alınıyor...");
+
+        let cfg = null;
+        try {
+          cfg = await fetchActiveConfig();
+        } catch (_) {
+          setOfflineState(
+            "Sunucu adres bilgisi şu an alınamıyor. İnternet bağlantınızı kontrol edip tekrar deneyin.",
+            null,
+            null
+          );
+          return;
+        }
+
+        const targetUrl = String((cfg && cfg.url) || "").trim().replace(/\/+$/, "");
+        const updatedAt = String((cfg && cfg.updatedAt) || "").trim();
+
+        if (!/^https:\/\//i.test(targetUrl)) {
+          setOfflineState(
+            "Kayıtlı geçerli bir sunucu adresi bulunamadı.",
+            updatedAt || null,
+            null
+          );
+          return;
+        }
+
+        setLoadingState("Sunucu durumu kontrol ediliyor...");
+        const isAlive = await checkHealth(targetUrl);
+        if (isAlive) {
+          subtitleEl.textContent = "Sunucu aktif! Haritaya yönlendiriliyor...";
+          window.location.replace(targetUrl + "/");
+          return;
+        }
+
+        setOfflineState(
+          "Ev bilgisayarı veya Cloudflare tüneli şu an yanıt vermiyor.",
+          updatedAt || null,
+          targetUrl + "/"
+        );
+      }
+
+      retryBtn.addEventListener("click", function () {
+        void connectAndRedirect();
+      });
+
+      void connectAndRedirect();
+    })();
+  </script>
+</body>
+</html>

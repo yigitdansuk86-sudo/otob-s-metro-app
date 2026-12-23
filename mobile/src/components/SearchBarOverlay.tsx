@@ -1,79 +1,132 @@
 import { Ionicons } from '@expo/vector-icons';
-import React from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import React, { useState } from 'react';
+import {
+  Keyboard,
+  Pressable,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+} from 'react-native';
 
 interface SearchBarOverlayProps {
-  onPress?: () => void;
+  onSubmitRoute: (routeCode: string) => void;
+  liveCountText: string;
 }
 
-export function SearchBarOverlay({ onPress }: SearchBarOverlayProps) {
+export function SearchBarOverlay({
+  onSubmitRoute,
+  liveCountText,
+}: SearchBarOverlayProps) {
+  const [query, setQuery] = useState('');
+
+  const handleSubmit = () => {
+    const trimmed = query.trim();
+    if (!trimmed) {
+      return;
+    }
+    Keyboard.dismiss();
+    onSubmitRoute(trimmed);
+    setQuery('');
+  };
+
   return (
-    <Pressable
-      onPress={onPress}
-      accessibilityRole="button"
-      accessibilityLabel="Hat veya durak ara"
-      style={({ pressed }) => [
-        styles.container,
-        pressed && styles.containerPressed,
-      ]}
-    >
-      <View style={styles.iconWrapper}>
-        <Ionicons name="search" size={20} color="#2563eb" />
+    <View style={styles.row}>
+      <View style={styles.searchBox}>
+        <Ionicons
+          name="search"
+          size={18}
+          color="#2563eb"
+          style={styles.searchIcon}
+        />
+        <TextInput
+          value={query}
+          onChangeText={setQuery}
+          onSubmitEditing={handleSubmit}
+          placeholder="Başka hat ara (15B, 500T)..."
+          placeholderTextColor="#94a3b8"
+          returnKeyType="search"
+          autoCapitalize="characters"
+          autoCorrect={false}
+          maxLength={16}
+          style={styles.input}
+        />
+        <Pressable onPress={handleSubmit} style={styles.addBtn}>
+          <Text style={styles.addBtnText}>Ekle</Text>
+        </Pressable>
       </View>
 
-      <Text style={styles.placeholder} numberOfLines={1}>
-        Hat veya durak ara...
-      </Text>
-
-      <View style={styles.badge}>
-        <Ionicons name="bus-outline" size={16} color="#475569" />
+      <View style={styles.liveBadge}>
+        <View style={styles.liveDot} />
+        <Text style={styles.liveText}>{liveCountText}</Text>
       </View>
-    </Pressable>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
+  row: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  searchBox: {
+    flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
     backgroundColor: '#ffffff',
-    borderRadius: 16,
-    paddingHorizontal: 14,
-    paddingVertical: 13,
+    borderRadius: 14,
+    paddingLeft: 12,
+    paddingRight: 6,
+    paddingVertical: 5,
     borderWidth: 1,
     borderColor: 'rgba(15, 23, 42, 0.08)',
     shadowColor: '#0f172a',
     shadowOffset: { width: 0, height: 6 },
     shadowOpacity: 0.12,
-    shadowRadius: 14,
+    shadowRadius: 12,
     elevation: 6,
   },
-  containerPressed: {
-    backgroundColor: '#f8fafc',
-    transform: [{ scale: 0.99 }],
+  searchIcon: {
+    marginRight: 8,
   },
-  iconWrapper: {
-    width: 30,
-    height: 30,
-    borderRadius: 10,
-    backgroundColor: '#eff6ff',
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginRight: 12,
-  },
-  placeholder: {
+  input: {
     flex: 1,
-    fontSize: 15,
+    fontSize: 14,
     fontWeight: '500',
-    color: '#64748b',
+    color: '#0f172a',
+    paddingVertical: 6,
   },
-  badge: {
-    width: 32,
-    height: 32,
+  addBtn: {
+    backgroundColor: '#0f172a',
     borderRadius: 10,
-    backgroundColor: '#f1f5f9',
+    paddingHorizontal: 11,
+    paddingVertical: 7,
+  },
+  addBtnText: {
+    color: '#ffffff',
+    fontSize: 12,
+    fontWeight: '700',
+  },
+  liveBadge: {
+    flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'center',
-    marginLeft: 8,
+    backgroundColor: 'rgba(15, 23, 42, 0.92)',
+    borderRadius: 14,
+    paddingHorizontal: 10,
+    paddingVertical: 11,
+    gap: 6,
+    elevation: 6,
+  },
+  liveDot: {
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+    backgroundColor: '#22c55e',
+  },
+  liveText: {
+    color: '#f8fafc',
+    fontSize: 11.5,
+    fontWeight: '700',
   },
 });
