@@ -192,10 +192,15 @@ class IETTSoapClient:
                 if getattr(exc, "detail", None) is not None
                 else ""
             )
-            if "Rate limit exceeded" in detail_xml or "Policy Falsified" in message:
+            if "Rate limit exceeded" in detail_xml:
                 logger.warning("İETT hız sınırı aşıldı (%s): %s", normalized_code, message)
                 raise IETTRateLimitError(
-                    "İETT servisi geçici hız sınırına ulaştı, birazdan tekrar denenecek."
+                    "İETT servisi geçici hız sınırına ulaştı, birazdan tekrar deneyin."
+                ) from exc
+            if "Error in Assertion Processing" in detail_xml or "Policy Falsified" in message:
+                logger.warning("İBB/İETT sunucu iç hatası (%s): %s", normalized_code, detail_xml or message)
+                raise IETTServiceError(
+                    "İBB / İETT sunucuları şu an geçici iç hata veriyor; lütfen biraz sonra tekrar deneyin."
                 ) from exc
             if "(400)" in message or "Bad Request" in message:
                 raise IETTRouteNotFoundError(
@@ -274,9 +279,13 @@ class IETTSoapClient:
                 if getattr(exc, "detail", None) is not None
                 else ""
             )
-            if "Rate limit exceeded" in detail_xml or "Policy Falsified" in message:
+            if "Rate limit exceeded" in detail_xml:
                 raise IETTRateLimitError(
                     "İETT filo servisi geçici hız sınırına ulaştı."
+                ) from exc
+            if "Error in Assertion Processing" in detail_xml or "Policy Falsified" in message:
+                raise IETTServiceError(
+                    "İBB / İETT sunucuları şu an geçici iç hata veriyor; lütfen biraz sonra tekrar deneyin."
                 ) from exc
             raise IETTServiceError(f"İETT filo SOAP hatası: {message}") from exc
         except (TransportError, requests.RequestException) as exc:

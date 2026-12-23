@@ -6,7 +6,7 @@
  * Adresi değiştirmek için yalnızca aşağıdaki DEFAULT_BACKEND_URL satırını
  * güncellemeniz (veya start-backend-tunnel.bat / -UpdateMobileConfig kullanmanız) yeterlidir.
  */
-const DEFAULT_BACKEND_URL = 'https://naples-screenshots-mortgage-telecharger.trycloudflare.com';
+const DEFAULT_BACKEND_URL = 'https://pub-saturday-application-coating.trycloudflare.com';
 
 const rawBaseUrl =
   process.env.EXPO_PUBLIC_API_URL?.trim() || DEFAULT_BACKEND_URL;
